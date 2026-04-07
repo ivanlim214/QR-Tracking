@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Construction Production OS</title>
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f0f0f;
+      --bg1:       #18181b;
+      --bg2:       #09090b;
+      --border:    #27272a;
+      --border2:   #3f3f46;
+      --text:      #e4e4e7;
+      --muted:     #71717a;
+      --dim:       #52525b;
+      --amber:     #f59e0b;
+      --amber-lt:  #fbbf24;
+      --amber-dim: #78350f;
+      --green:     #86efac;
+      --green-dk:  #14532d;
+      --green-bd:  #166534;
+      --red:       #fca5a5;
+      --red-dk:    #450a0a;
+      --red-bd:    #7f1d1d;
+      --blue:      #7dd3fc;
+      --blue-dk:   #082f49;
+      --blue-bd:   #0e7490;
+      --yellow:    #fcd34d;
+      --indigo:    #c7d2fe;
+    }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 14px;
+    }
+
+    .app { max-width: 600px; margin: 0 auto; padding-bottom: 48px; }
+
+    /* ── Header ───────────────────────────────────────────────────────────── */
+    .hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 16px; border-bottom: 1px solid var(--border);
+      background: #111; position: sticky; top: 0; z-index: 10;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon {
+      width: 30px; height: 30px; background: var(--amber); border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 11px; color: #000; letter-spacing: -.5px;
+    }
+    .logo-name { font-size: 13px; font-weight: 700; line-height: 1; }
+    .logo-date { font-size: 10px; color: var(--dim); margin-top: 2px; }
+
+    /* ── Tab Bar ──────────────────────────────────────────────────────────── */
+    .tab-bar {
+      display: flex; background: var(--bg2);
+      border: 1px solid var(--border); border-radius: 8px; padding: 3px; gap: 2px;
+    }
+    .tab {
+      padding: 5px 12px; font-size: 11px; font-weight: 600; border-radius: 6px;
+      cursor: pointer; border: none; background: none; color: var(--muted);
+      font-family: inherit; transition: all .15s;
+    }
+    .tab.on             { background: var(--amber); color: #000; }
+    .tab:not(.on):hover { color: var(--text); background: var(--border); }
+
+    /* ── Body / Stats ─────────────────────────────────────────────────────── */
+    .body { padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .stat {
+      background: var(--bg1); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px; text-align: center;
+    }
+    .stat-val { font-size: 24px; font-weight: 900; font-family: monospace; }
+    .stat-lbl { font-size: 10px; color: var(--dim); margin-top: 2px; }
+
+    /* ── Cards ────────────────────────────────────────────────────────────── */
+    .card { background: var(--bg1); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .sec-lbl {
+      font-size: 10px; color: var(--dim); font-weight: 700;
+      letter-spacing: .1em; text-transform: uppercase; margin-bottom: 10px;
+    }
+
+    /* ── Form Controls ────────────────────────────────────────────────────── */
+    input[type="text"], input[type="time"], select, textarea {
+      background: var(--bg2); border: 1px solid var(--border2); color: var(--text);
+      border-radius: 6px; padding: 8px 10px; font-size: 13px;
+      font-family: inherit; outline: none; width: 100%; transition: border-color .15s;
+    }
+    input:focus, select:focus  { border-color: var(--amber); }
+    input.big                  { font-size: 17px; font-family: monospace; letter-spacing: .08em; }
+    input[type="checkbox"]     { width: auto !important; accent-color: var(--amber); }
+
+    /* ── Buttons ──────────────────────────────────────────────────────────── */
+    button {
+      cursor: pointer; border: none; font-family: inherit; font-weight: 600;
+      border-radius: 6px; padding: 8px 14px; font-size: 13px; transition: all .15s;
+    }
+    button:disabled { opacity: .35; cursor: not-allowed; }
+    .btn-amber  { background: var(--amber);   color: #000; }
+    .btn-amber:hover:not(:disabled)   { background: var(--amber-lt); }
+    .btn-gray   { background: var(--border);  color: #d4d4d8; border: 1px solid var(--border2); }
+    .btn-gray:hover:not(:disabled)    { background: var(--border2); }
+    .btn-red    { background: var(--red-dk);  color: var(--red);   border: 1px solid var(--red-bd); }
+    .btn-red:hover:not(:disabled)     { background: var(--red-bd); }
+    .btn-green  { background: var(--green-dk);color: var(--green); border: 1px solid var(--green-bd); }
+    .btn-green:hover:not(:disabled)   { background: var(--green-bd); }
+    .btn-outline { background: transparent; color: var(--amber); border: 1px solid var(--amber); }
+    .btn-outline:hover:not(:disabled) { background: #f59e0b22; }
+
+    /* ── Badges ───────────────────────────────────────────────────────────── */
+    .badge {
+      display: inline-flex; align-items: center; font-size: 10px; font-weight: 700;
+      padding: 2px 7px; border-radius: 4px; border: 1px solid; white-space: nowrap;
+    }
+    .badge-green  { background: #052e16;        color: var(--green);  border-color: var(--green-bd); }
+    .badge-amber  { background: #451a03;        color: var(--yellow); border-color: #92400e; }
+    .badge-red    { background: var(--red-dk);  color: var(--red);    border-color: var(--red-bd); }
+    .badge-blue   { background: var(--blue-dk); color: var(--blue);   border-color: var(--blue-bd); }
+
+    /* ── Workflow Steps ───────────────────────────────────────────────────── */
+    .step {
+      border: 1px solid var(--border); background: var(--bg2); border-radius: 8px;
+      padding: 10px 12px; margin-bottom: 6px; transition: all .2s;
+    }
+    .step.act  { border-color: #92400e; background: #1c0f00; }
+    .step.done { border-color: var(--green-bd); background: #00160a; }
+    .step-row  { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ts { font-family: monospace; font-size: 11px; color: var(--dim); cursor: pointer; padding: 2px 4px; border-radius: 4px; }
+    .ts:hover  { color: var(--amber); background: #f59e0b18; }
+
+    /* ── Alert Boxes ──────────────────────────────────────────────────────── */
+    .warn-box {
+      background: var(--red-dk); border: 1px solid var(--red-bd); border-radius: 8px;
+      padding: 10px 12px; display: flex; align-items: center;
+      justify-content: space-between; gap: 8px; margin-top: 8px;
+    }
+    .ok-box {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px;
+    }
+
+    /* ── Layout Helpers ───────────────────────────────────────────────────── */
+    .row         { display: flex; gap: 8px; align-items: center; }
+    .mono        { font-family: monospace; }
+    .scroll-list { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .drop-zone   { border: 2px dashed var(--border2); border-radius: 10px; padding: 28px 16px; text-align: center; }
+    .ref-list    { background: var(--bg2); border: 1px solid var(--border); border-radius: 6px; padding: 8px; max-height: 140px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+
+    /* ── PIN Screen ───────────────────────────────────────────────────────── */
+    .pin-dots { display: flex; gap: 8px; justify-content: center; margin-bottom: 16px; }
+    .dot { width: 40px; height: 40px; border: 1px solid var(--border2); border-radius: 8px; background: var(--bg2); display: flex; align-items: center; justify-content: center; font-size: 20px; color: var(--amber); }
+    .numpad { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; max-width: 210px; margin: 0 auto; }
+    .key { height: 48px; font-size: 18px; font-weight: 600; }
+
+    /* ── Admin Tabs ───────────────────────────────────────────────────────── */
+    .admin-tab-bar { display: flex; gap: 4px; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 3px; margin-bottom: 12px; }
+    .atab      { display: none; flex-direction: column; gap: 10px; }
+    .atab.show { display: flex; }
+
+    /* ── Camera Scanner ───────────────────────────────────────────────────── */
+    .scanner-wrap { position: relative; width: 100%; border-radius: 10px; overflow: hidden; background: #000; aspect-ratio: 1; }
+    .scanner-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+    .scanner-frame { width: 60%; height: 60%; border: 3px solid var(--amber); border-radius: 8px; box-shadow: 0 0 0 9999px #00000066; position: relative; }
+    .scanner-corner { position: absolute; width: 20px; height: 20px; }
+    .scanner-corner.tl { top:-2px;    left:-2px;  border-top:4px solid var(--amber); border-left:4px solid var(--amber);   border-radius:2px; }
+    .scanner-corner.tr { top:-2px;    right:-2px; border-top:4px solid var(--amber); border-right:4px solid var(--amber);  border-radius:2px; }
+    .scanner-corner.bl { bottom:-2px; left:-2px;  border-bottom:4px solid var(--amber); border-left:4px solid var(--amber);  border-radius:2px; }
+    .scanner-corner.br { bottom:-2px; right:-2px; border-bottom:4px solid var(--amber); border-right:4px solid var(--amber); border-radius:2px; }
+    .scan-line { position: absolute; left: 20%; right: 20%; height: 2px; background: linear-gradient(90deg, transparent, var(--amber), transparent); top: 20%; animation: scanline 2s linear infinite; }
+
+    /* ── Modals ───────────────────────────────────────────────────────────── */
+    .overlay { display: none; position: fixed; inset: 0; background: #000000cc; z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+    .overlay.show { display: flex; }
+    .modal { background: var(--bg1); border: 1px solid var(--border2); border-radius: 12px; width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; }
+    .modal-hdr  { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    .modal-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+
+    /* ── Animations ───────────────────────────────────────────────────────── */
+    .pulse { animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.4; } }
+    .fade { animation: fade .2s ease; }
+    @keyframes fade { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+    @keyframes scanline {
+      0%  { top: 20%; opacity: 1; }
+      45% { top: 78%; opacity: 1; }
+      50% { top: 78%; opacity: 0; }
+      51% { top: 20%; opacity: 0; }
+      55% { top: 20%; opacity: 1; }
+      100%{ top: 20%; }
+    }
+
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ══ HEADER ══════════════════════════════════════════════════════════════ -->
+  <header class="hdr">
+    <div class="logo">
+      <div class="logo-icon">OS</div>
+      <div>
+        <div class="logo-name">Construction OS</div>
+        <div class="logo-date" id="hdr-date"></div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="badge badge-amber" id="admin-badge" style="display:none">ADMIN</span>
+      <div class="tab-bar">
+        <button class="tab on" id="tab-field" onclick="showView('field')">Field</button>
+        <button class="tab"    id="tab-admin" onclick="showView('pin')">Admin</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══ MAIN BODY ════════════════════════════════════════════════════════════ -->
+  <main class="body">
+
+    <!-- Stats Bar -->
+    <div class="stats">
+      <div class="stat"><div class="stat-val" id="s-ml"    style="color:var(--dim)">0</div><div class="stat-lbl">Master List</div></div>
+      <div class="stat"><div class="stat-val" id="s-steps" style="color:var(--amber)">3</div><div class="stat-lbl">Steps</div></div>
+      <div class="stat"><div class="stat-val" id="s-today" style="color:var(--blue)">0</div><div class="stat-lbl">Today</div></div>
+    </div>
+
+    <!-- ══ FIELD VIEW ══════════════════════════════════════════════════════ -->
+    <div id="view-field">
+
+      <!-- ID Lookup Card -->
+      <div class="card">
+        <div class="sec-lbl">ID Verification</div>
+
+        <!-- Manual entry -->
+        <div class="row" style="margin-bottom:8px">
+          <input type="text" id="id-input" class="big" placeholder="Enter or Scan Marking ID…"
+            onkeydown="if(event.key==='Enter') doLookup()" />
+          <button class="btn-amber" onclick="doLookup()" style="white-space:nowrap;padding:9px 16px">Search</button>
+          <button class="btn-gray"  id="reset-btn" onclick="doReset()" style="display:none;padding:9px 12px">↩</button>
+        </div>
+
+        <!-- Camera scan button -->
+        <button id="scan-btn" class="btn-outline" onclick="openScanner()"
+          style="width:100%;margin-bottom:10px;padding:10px;font-size:13px;font-weight:700">
+          📷 Scan QR Code with Camera
+        </button>
+
+        <!-- Camera scanner panel -->
+        <div id="scanner-panel" style="display:none;flex-direction:column;gap:8px;margin-bottom:10px">
+          <div class="scanner-wrap">
+            <video id="qr-video" playsinline style="width:100%;height:100%;object-fit:cover;display:block"></video>
+            <canvas id="qr-canvas-scan" style="display:none"></canvas>
+            <div class="scanner-overlay">
+              <div class="scanner-frame">
+                <div class="scanner-corner tl"></div>
+                <div class="scanner-corner tr"></div>
+                <div class="scanner-corner bl"></div>
+                <div class="scanner-corner br"></div>
+              </div>
+            </div>
+            <div class="scan-line"></div>
+          </div>
+          <div id="scan-status" style="font-size:12px;color:var(--muted);text-align:center">Point camera at QR code</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn-gray" onclick="closeScanner()" style="flex:1;font-size:12px">✕ Cancel</button>
+            <button class="btn-gray" id="flip-cam-btn" onclick="flipCamera()" style="flex:1;font-size:12px">🔄 Flip Camera</button>
+          </div>
+        </div>
+
+        <!-- Lookup result: not found -->
+        <div id="not-found" class="warn-box" style="display:none">
+          <div>
+            <p style="color:var(--red);font-weight:700;font-size:13px">⚠️ ID not found in Master List</p>
+            <p style="color:#ef4444;font-size:11px;margin-top:2px">Not registered — use Override to proceed anyway.</p>
+          </div>
+          <button class="btn-red" onclick="doOverride()" style="font-size:12px;white-space:nowrap">Override →</button>
+        </div>
+
+        <!-- Lookup result: verified -->
+        <div id="id-info" class="ok-box" style="display:none"></div>
+      </div>
+
+      <!-- Workflow Steps Card -->
+      <div id="steps-card" class="card fade" style="display:none;margin-top:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div class="sec-lbl" style="margin:0">Workflow Steps</div>
+          <span id="timer" class="mono pulse" style="color:var(--amber);font-size:13px;display:none"></span>
+        </div>
+        <div id="steps-list"></div>
+        <div id="late-wrap" style="display:none;margin-top:10px">
+          <label id="late-label" style="font-size:11px;color:var(--yellow);display:block;margin-bottom:4px">⚠️ Late start — reason required</label>
+          <select id="late-sel"><option value="">— Select reason —</option></select>
+        </div>
+        <div id="steps-progress" style="margin-top:10px;font-size:11px;color:var(--dim);text-align:center"></div>
+        <button id="submit-btn" class="btn-amber" onclick="doSubmit()"
+          style="width:100%;margin-top:8px;padding:14px;font-size:15px;font-weight:700;display:none">
+          ✅ Confirm & Submit
+        </button>
+      </div>
+
+      <!-- Field actions -->
+      <div class="row" style="flex-wrap:wrap">
+        <button class="btn-gray" onclick="openLog()" style="font-size:12px">📋 Log (<span id="log-count">0</span> today)</button>
+        <button class="btn-gray" onclick="sendWA()"  style="font-size:12px">💬 WhatsApp Report</button>
+      </div>
+    </div>
+
+    <!-- ══ PIN VIEW ═════════════════════════════════════════════════════════ -->
+    <div id="view-pin" style="display:none" class="card fade">
+      <p style="text-align:center;font-size:10px;color:var(--dim);font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:14px">
+        Admin PIN Required
+      </p>
+      <div class="pin-dots" id="pin-dots">
+        <div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+      </div>
+      <div class="numpad">
+        <button class="btn-gray key" onclick="pinKey('1')">1</button>
+        <button class="btn-gray key" onclick="pinKey('2')">2</button>
+        <button class="btn-gray key" onclick="pinKey('3')">3</button>
+        <button class="btn-gray key" onclick="pinKey('4')">4</button>
+        <button class="btn-gray key" onclick="pinKey('5')">5</button>
+        <button class="btn-gray key" onclick="pinKey('6')">6</button>
+        <button class="btn-gray key" onclick="pinKey('7')">7</button>
+        <button class="btn-gray key" onclick="pinKey('8')">8</button>
+        <button class="btn-gray key" onclick="pinKey('9')">9</button>
+        <div></div>
+        <button class="btn-gray key" onclick="pinKey('0')">0</button>
+        <button class="btn-gray key" onclick="pinKey('del')">⌫</button>
+      </div>
+      <p id="pin-err" style="color:#ef4444;text-align:center;font-size:12px;margin-top:8px;display:none">Incorrect PIN — try again</p>
+      <button class="btn-gray" onclick="showView('field')" style="width:100%;margin-top:12px;font-size:12px">Cancel</button>
+    </div>
+
+    <!-- ══ ADMIN VIEW ═══════════════════════════════════════════════════════ -->
+    <div id="view-admin" style="display:none" class="fade">
+
+      <!-- Admin tab bar -->
+      <div class="admin-tab-bar">
+        <button class="tab on" id="at-data" onclick="aTab('data')" style="flex:1;font-size:11px;padding:7px 4px">Data Upload</button>
+        <button class="tab"    id="at-map"  onclick="aTab('map')"  style="flex:1;font-size:11px;padding:7px 4px">Column Map</button>
+        <button class="tab"    id="at-wf"   onclick="aTab('wf')"   style="flex:1;font-size:11px;padding:7px 4px">Workflow</button>
+        <button class="tab"    id="at-qrl"  onclick="aTab('qrl')"  style="flex:1;font-size:11px;padding:7px 4px">🖨 QR Labels</button>
+        <button class="tab"    id="at-save" onclick="aTab('save')" style="flex:1;font-size:11px;padding:7px 4px">💾 Save</button>
+      </div>
+
+      <!-- Tab: Data Upload -->
+      <div id="ap-data" class="atab show">
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px">
+          <p class="sec-lbl">Field Type Legend</p>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;align-items:flex-start;gap:8px">
+              <span style="background:#7f1d1d;color:var(--red);border:1px solid #991b1b;font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;white-space:nowrap;flex-shrink:0;margin-top:1px">★ MANDATORY</span>
+              <span style="font-size:11px;color:#a1a1aa;line-height:1.5"><strong style="color:var(--red)">Marking ID</strong> — unique unit ID. Required for every row. Workers type or scan this to look up a record.</span>
+            </div>
+            <div style="display:flex;align-items:flex-start;gap:8px">
+              <span style="background:var(--amber-dim);color:var(--yellow);border:1px solid #92400e;font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;white-space:nowrap;flex-shrink:0;margin-top:1px">⚑ RECOMMENDED</span>
+              <span style="font-size:11px;color:#a1a1aa;line-height:1.5"><strong style="color:var(--yellow)">Drawing No, Material Type</strong> — strongly advised for traceability. Displayed to workers in field view.</span>
+            </div>
+            <div style="display:flex;align-items:flex-start;gap:8px">
+              <span style="background:var(--green-dk);color:var(--green);border:1px solid var(--green-bd);font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;white-space:nowrap;flex-shrink:0;margin-top:1px">● OPTIONAL</span>
+              <span style="font-size:11px;color:#a1a1aa;line-height:1.5">Zone, Revision, Weight, Assembly, Contractor… include as many or as few as your workflow needs.</span>
+            </div>
+            <div style="display:flex;align-items:flex-start;gap:8px">
+              <span style="background:#1e1b4b;color:var(--indigo);border:1px solid #3730a3;font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px;white-space:nowrap;flex-shrink:0;margin-top:1px">➕ CUSTOM</span>
+              <span style="font-size:11px;color:#a1a1aa;line-height:1.5">Add extra columns (Paint Colour, Fire Rating, NDE…). The app detects them automatically.</span>
+            </div>
+          </div>
+        </div>
+        <div style="background:var(--blue-dk);border:1px solid var(--blue-bd);border-radius:10px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:10px">
+          <div>
+            <p style="color:var(--blue);font-weight:700;font-size:13px">📥 Step 1 — Download Template</p>
+            <p style="color:var(--blue-bd);font-size:11px;margin-top:2px">Colour-coded mandatory / optional fields + sample data.</p>
+          </div>
+          <button class="btn-outline" onclick="downloadTemplate()" style="white-space:nowrap;font-size:12px;border-color:var(--blue-bd);color:var(--blue)">⬇ Get Template</button>
+        </div>
+        <div class="drop-zone">
+          <div style="font-size:32px;margin-bottom:6px">📁</div>
+          <p style="color:var(--muted);font-size:13px;margin-bottom:3px">Step 2 — Upload your filled sheet</p>
+          <p style="color:var(--border2);font-size:10px;margin-bottom:12px">Supports .xlsx and .csv · Custom columns detected automatically</p>
+          <input type="file" id="file-in" accept=".xlsx,.xls,.csv" onchange="handleFile(event)" style="display:none" />
+          <button class="btn-outline" onclick="document.getElementById('file-in').click()">Choose File</button>
+        </div>
+        <div id="upload-status"></div>
+        <div id="ml-status" style="display:none;background:var(--blue-dk);border:1px solid var(--blue-bd);border-radius:8px;padding:10px">
+          <p style="color:var(--blue);font-size:13px;font-weight:600">✅ Master List active — <span id="ml-count">0</span> items loaded</p>
+          <p style="color:var(--blue-bd);font-size:11px;margin-top:3px">Go to <strong style="color:var(--blue)">Column Map</strong> tab to configure which fields appear in field view.</p>
+        </div>
+      </div>
+
+      <!-- Tab: Column Map -->
+      <div id="ap-map" class="atab">
+        <p id="map-hint" style="color:var(--dim);font-size:13px;text-align:center;padding:24px 0">Upload a file first in the Data Upload tab.</p>
+        <div id="map-ui" style="display:none;flex-direction:column;gap:12px">
+          <div style="background:#3f0000;border:1px solid var(--red-bd);border-radius:8px;padding:12px">
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+              <span style="background:var(--red-bd);color:var(--red);border:1px solid #991b1b;font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px">★ MANDATORY</span>
+              <span style="font-size:12px;color:var(--red);font-weight:700">Primary ID Column</span>
+            </div>
+            <p style="font-size:10px;color:#f87171;margin-bottom:8px;line-height:1.5">Select the column containing the unique unit ID. Workers type or scan this in the field to look up a record.</p>
+            <select id="pri-sel" style="border-color:var(--red-bd)"><option value="">— Select column —</option></select>
+          </div>
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+              <div style="display:flex;align-items:center;gap:6px">
+                <span style="background:var(--green-dk);color:var(--green);border:1px solid var(--green-bd);font-size:9px;font-weight:800;padding:2px 6px;border-radius:4px">● REFERENCE FIELDS</span>
+                <span style="font-size:12px;color:var(--green);font-weight:700">Shown to workers</span>
+              </div>
+              <button onclick="selectAllRefs()" style="font-size:10px;color:var(--amber);background:none;border:none;cursor:pointer;padding:2px 4px;border-radius:4px" onmouseover="this.style.background='#f59e0b22'" onmouseout="this.style.background='none'">Select all</button>
+            </div>
+            <p style="font-size:10px;color:var(--dim);margin-bottom:8px;line-height:1.5">Tick every column you want visible when a worker scans a unit ID.</p>
+            <div class="ref-list" id="ref-list"></div>
+          </div>
+          <button class="btn-amber" onclick="applyMapping()" style="width:100%;padding:12px;font-size:14px">✓ Apply & Build Master List</button>
+        </div>
+      </div>
+
+      <!-- Tab: Workflow -->
+      <div id="ap-wf" class="atab">
+        <div id="wf-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px"></div>
+        <div class="row">
+          <input type="text" id="new-step" placeholder="New step name…" onkeydown="if(event.key==='Enter') addStep()" />
+          <button class="btn-amber" onclick="addStep()" style="white-space:nowrap">+ Add</button>
+        </div>
+        <p style="color:var(--border2);font-size:11px;margin-top:6px">Steps save automatically to your browser.</p>
+        <div style="margin-top:20px;border-top:1px solid var(--border);padding-top:14px">
+          <p class="sec-lbl">Danger Zone</p>
+          <button class="btn-red" onclick="resetAppData()" style="font-size:12px;width:100%">🗑 Reset All App Data</button>
+          <p style="color:var(--border2);font-size:10px;margin-top:6px">Clears Master List, steps, and all cached data. Use if the app crashes on load.</p>
+        </div>
+      </div>
+
+      <!-- Tab: QR Labels -->
+      <div id="ap-qrl" class="atab">
+        <div id="qrl-empty" style="text-align:center;padding:32px 16px;color:var(--dim);font-size:13px">
+          No Master List loaded. Upload your data first.
+        </div>
+        <div id="qrl-ui" style="display:none;flex-direction:column;gap:10px">
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px">
+            <p class="sec-lbl">Label Options</p>
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <label style="font-size:12px;color:#a1a1aa">Label size</label>
+                <select id="qrl-size" style="width:130px;font-size:12px;padding:4px 8px">
+                  <option value="sm">Small (2×2 cm)</option>
+                  <option value="md" selected>Medium (4×4 cm)</option>
+                  <option value="lg">Large (6×6 cm)</option>
+                </select>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <label style="font-size:12px;color:#a1a1aa">Labels per row</label>
+                <select id="qrl-cols" style="width:130px;font-size:12px;padding:4px 8px">
+                  <option value="2">2 per row</option>
+                  <option value="3" selected>3 per row</option>
+                  <option value="4">4 per row</option>
+                </select>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <label style="font-size:12px;color:#a1a1aa">Show ref fields</label>
+                <select id="qrl-refs" style="width:130px;font-size:12px;padding:4px 8px">
+                  <option value="0">ID only</option>
+                  <option value="2" selected>2 fields</option>
+                  <option value="all">All fields</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+              <p style="font-size:12px;color:#a1a1aa;font-weight:600">Select units to print</p>
+              <div style="display:flex;gap:6px">
+                <button onclick="qrlSelectAll(true)"  style="font-size:10px;color:var(--amber);background:none;border:1px solid var(--amber);border-radius:4px;padding:2px 8px;cursor:pointer">All</button>
+                <button onclick="qrlSelectAll(false)" style="font-size:10px;color:var(--muted);background:none;border:1px solid var(--border2);border-radius:4px;padding:2px 8px;cursor:pointer">None</button>
+              </div>
+            </div>
+            <input id="qrl-filter" type="text" placeholder="Filter by ID…" oninput="renderQrLabelList()" style="margin-bottom:8px;font-size:12px;padding:6px 10px" />
+            <div id="qrl-list" style="max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:3px"></div>
+            <p id="qrl-sel-count" style="font-size:11px;color:var(--dim);margin-top:6px;text-align:right">0 selected</p>
+          </div>
+          <button class="btn-amber" onclick="printQrLabels()" style="width:100%;padding:12px;font-size:14px;font-weight:700">🖨 Print / Save PDF</button>
+        </div>
+      </div>
+
+      <!-- Tab: Save / Load -->
+      <div id="ap-save" class="atab">
+
+        <!-- Export section -->
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px">
+          <p class="sec-lbl">Export Data</p>
+          <p style="font-size:12px;color:#a1a1aa;margin-bottom:12px;line-height:1.6">
+            Download all app data as a single <code style="background:var(--border);padding:1px 5px;border-radius:3px">.json</code> backup file.
+            Includes Master List, workflow steps, column mapping, and all submission records.
+          </p>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="btn-amber" onclick="exportData('full')" style="width:100%;padding:11px;font-size:13px;font-weight:700">
+              ⬇ Download Full Backup (.json)
+            </button>
+            <button class="btn-outline" onclick="exportData('submissions')" style="width:100%;padding:10px;font-size:12px">
+              ⬇ Export Submissions Only (.csv)
+            </button>
+          </div>
+          <div id="export-status" style="margin-top:10px"></div>
+        </div>
+
+        <!-- Import section -->
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px">
+          <p class="sec-lbl">Import / Restore</p>
+          <p style="font-size:12px;color:#a1a1aa;margin-bottom:12px;line-height:1.6">
+            Restore from a previously exported <code style="background:var(--border);padding:1px 5px;border-radius:3px">.json</code> backup.
+            Choose what to restore — existing data is merged or replaced.
+          </p>
+          <div class="drop-zone" id="import-drop-zone" style="padding:20px 16px"
+            ondragover="event.preventDefault();this.style.borderColor='var(--amber)'"
+            ondragleave="this.style.borderColor='var(--border2)'"
+            ondrop="handleImportDrop(event)">
+            <div style="font-size:28px;margin-bottom:6px">📂</div>
+            <p style="color:var(--muted);font-size:13px;margin-bottom:10px">Drop backup .json here, or</p>
+            <input type="file" id="import-file-in" accept=".json" onchange="handleImportFile(event)" style="display:none" />
+            <button class="btn-outline" onclick="document.getElementById('import-file-in').click()" style="font-size:12px">Choose File</button>
+          </div>
+          <div id="import-preview" style="display:none;margin-top:12px;flex-direction:column;gap:10px">
+            <div id="import-summary" style="background:#052e16;border:1px solid var(--green-bd);border-radius:8px;padding:12px"></div>
+            <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px">
+              <p style="font-size:11px;color:var(--dim);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px">What to restore</p>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <label id="imp-chk-ml-lbl"   style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" id="imp-chk-ml"   checked style="width:auto;accent-color:var(--amber)"> Master List &amp; column mapping</label>
+                <label id="imp-chk-st-lbl"   style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" id="imp-chk-st"   checked style="width:auto;accent-color:var(--amber)"> Workflow steps</label>
+                <label id="imp-chk-sub-lbl"  style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer"><input type="checkbox" id="imp-chk-sub"  checked style="width:auto;accent-color:var(--amber)"> Submission records</label>
+              </div>
+              <div style="display:flex;gap:6px;margin-top:4px">
+                <label style="font-size:11px;color:var(--dim)">Submissions:</label>
+                <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer"><input type="radio" name="imp-sub-mode" value="merge"   checked style="width:auto;accent-color:var(--amber)"> Merge</label>
+                <label style="display:flex;align-items:center;gap:4px;font-size:11px;cursor:pointer"><input type="radio" name="imp-sub-mode" value="replace"       style="width:auto;accent-color:var(--amber)"> Replace</label>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn-amber"  onclick="applyImport()"  style="flex:1;padding:11px;font-size:13px;font-weight:700">✅ Restore Selected</button>
+              <button class="btn-gray"   onclick="cancelImport()" style="padding:11px 14px;font-size:13px">Cancel</button>
+            </div>
+          </div>
+          <div id="import-status" style="margin-top:10px"></div>
+        </div>
+
+        <!-- Auto-save indicator -->
+        <div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px;display:flex;align-items:center;gap:10px">
+          <div style="width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;box-shadow:0 0 6px var(--green)"></div>
+          <p style="font-size:12px;color:#a1a1aa;line-height:1.5">
+            All changes save automatically to this browser's local storage.
+            Use <strong style="color:var(--text)">Export</strong> to back up data or transfer to another device.
+          </p>
+        </div>
+
+      </div>
+
+    </div><!-- /view-admin -->
+  </main>
+</div><!-- /app -->
+
+
+<!-- ══ MODALS ═══════════════════════════════════════════════════════════════ -->
+
+<!-- QR Result Modal -->
+<div class="overlay" id="m-qr">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span style="font-weight:700;font-size:14px">✅ Submission Complete</span>
+      <button class="btn-gray" onclick="closeQr()" style="padding:2px 9px;font-size:18px;line-height:1">×</button>
+    </div>
+    <div class="modal-body">
+      <p id="qr-id-lbl" style="color:var(--amber);font-family:monospace;font-weight:700;font-size:18px;text-align:center"></p>
+      <div id="qr-breakdown" style="width:100%;background:var(--bg2);border-radius:8px;padding:12px"></div>
+      <button class="btn-amber" onclick="closeQr()" style="width:100%;padding:12px;font-size:14px;font-weight:700">✓ Done — New Entry</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Timestamp Modal -->
+<div class="overlay" id="m-edit">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span style="font-weight:700;font-size:14px" id="edit-title">Edit Timestamp</span>
+      <button class="btn-gray" onclick="closeEdit()" style="padding:2px 9px;font-size:18px;line-height:1">×</button>
+    </div>
+    <div class="modal-body">
+      <p id="edit-lbl" style="color:var(--muted);font-size:12px;text-align:center"></p>
+      <input type="time" id="edit-time" step="1"
+        style="font-size:28px;text-align:center;padding:14px;font-family:monospace;width:100%;letter-spacing:.05em" />
+      <p style="font-size:11px;color:var(--dim);text-align:center;margin-top:-4px">Duration recalculates automatically</p>
+      <div class="row">
+        <button class="btn-amber" onclick="applyEdit()" style="flex:1;padding:12px;font-size:14px;font-weight:700">✓ Apply</button>
+        <button class="btn-gray"  onclick="closeEdit()" style="padding:12px 16px">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Submission Log Modal -->
+<div class="overlay" id="m-log">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span style="font-weight:700;font-size:14px">📋 Submission Log</span>
+      <button class="btn-gray" onclick="document.getElementById('m-log').classList.remove('show')" style="padding:2px 9px;font-size:18px;line-height:1">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="scroll-list" id="log-list"></div>
+      <button class="btn-red" onclick="clearLog()" style="font-size:12px;margin-top:4px">Clear All Submissions</button>
+    </div>
+  </div>
+</div>
+
+<!-- Template Copy Modal (fallback when direct download is blocked) -->
+<div class="overlay" id="m-tpl">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-hdr">
+      <span style="font-weight:700;font-size:14px">📋 Copy Template CSV</span>
+      <button class="btn-gray" onclick="document.getElementById('m-tpl').classList.remove('show')" style="padding:2px 9px;font-size:18px;line-height:1">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:#a1a1aa;font-size:12px;line-height:1.6">
+        Your browser blocked the automatic download.<br />
+        <strong style="color:var(--amber)">Select all → Copy → paste into a new file</strong>
+        saved as <code style="background:var(--border);padding:1px 5px;border-radius:3px">template.csv</code>
+      </p>
+      <textarea id="tpl-text" readonly onclick="this.select()"
+        style="width:100%;height:200px;background:var(--bg2);color:var(--green);border:1px solid var(--green-bd);border-radius:8px;padding:10px;font-size:10px;font-family:monospace;resize:vertical"></textarea>
+      <button class="btn-amber" onclick="copyTemplate()" style="width:100%">📋 Copy to Clipboard</button>
+      <p id="tpl-copied" style="display:none;color:var(--green);font-size:12px;text-align:center">✅ Copied! Paste into a new file and save as template.csv</p>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══ JAVASCRIPT ════════════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+// ─── STORAGE ──────────────────────────────────────────────────────────────────
+
+/** On startup, wipe any keys that contain corrupt JSON (prevents atob/parse crashes). */
+(function cleanStorage() {
+  const KEYS = ['masterList', 'steps', 'ml_cols', 'primaryCol', 'refCols', 'submissions', 'ml_rows'];
+  KEYS.forEach(k => {
+    try { const v = localStorage.getItem(k); if (v) JSON.parse(v); }
+    catch (e) { localStorage.removeItem(k); }
+  });
+  localStorage.removeItem('ml_rows'); // removed in v2 — clean up old installs
+})();
+
+function lsGet(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (fallback !== null && Array.isArray(fallback) && !Array.isArray(parsed)) return fallback;
+    return parsed;
+  } catch (e) { localStorage.removeItem(key); return fallback; }
+}
+
+function lsSet(key, value) {
+  try {
+    const s = JSON.stringify(value);
+    if (s.length > 4_000_000) { console.warn('lsSet: skipping oversized value for', key); return; }
+    localStorage.setItem(key, s);
+  } catch (e) { console.warn('lsSet failed:', key, e); }
+}
+
+
+// ─── CONSTANTS ────────────────────────────────────────────────────────────────
+
+const ADMIN_PIN = '1234';
+const LATE_T    = 300;   // seconds — threshold before start is "late"
+const DELAY_T   = 900;   // seconds — threshold before step duration is "delayed"
+
+/**
+ * Google Apps Script endpoint for automatic sheet submissions.
+ * Replace YOUR_SCRIPT_ID with your deployment ID to enable this feature.
+ */
+const GOOGLE_URL = 'https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec';
+
+const LATE_REASONS = [
+  'Material not ready', 'Waiting for drawings', 'Equipment issue',
+  'Previous task overrun', 'Worker availability', 'Safety briefing', 'Other',
+];
+const DELAY_REASONS = [
+  'Rework required', 'Material shortage', 'Equipment breakdown',
+  'Inspection hold', 'Design change', 'Other',
+];
+const DEFAULT_STEPS = [
+  { id: 's1', label: 'Set-up' },
+  { id: 's2', label: 'Install' },
+  { id: 's3', label: 'QC Check' },
+];
+
+// Column name patterns used for auto-detection on upload
+const AUTO_PRIMARY     = ['marking id', 'id', 'unit id', 'unit no', 'tag no', 'tag', 'item no', 'item id', 'piece mark'];
+const AUTO_RECOMMENDED = ['drawing no', 'drawing number', 'dwg no', 'material type', 'material', 'description'];
+
+// Badge style definitions for column type indicators
+const FIELD_TYPES = {
+  'marking id':    { label: '★ MANDATORY',   bg: '#7f1d1d', color: '#fca5a5', border: '#991b1b' },
+  'drawing no':    { label: '⚑ RECOMMENDED', bg: '#78350f', color: '#fcd34d', border: '#92400e' },
+  'material type': { label: '⚑ RECOMMENDED', bg: '#78350f', color: '#fcd34d', border: '#92400e' },
+};
+const OPTIONAL_KNOWN = [
+  'zone / location', 'zone', 'location', 'revision',
+  'weight (kg)', 'weight', 'assembly', 'contractor', 'inspection tag', 'notes',
+];
+
+function getFieldBadge(col) {
+  const key = col.toLowerCase().trim();
+  if (FIELD_TYPES[key]) return FIELD_TYPES[key];
+  if (OPTIONAL_KNOWN.includes(key)) return { label: '● OPTIONAL', bg: '#14532d', color: '#86efac', border: '#166534' };
+  return { label: '➕ CUSTOM', bg: '#1e1b4b', color: '#c7d2fe', border: '#3730a3' };
+}
+
+
+// ─── APP STATE ────────────────────────────────────────────────────────────────
+
+const S = {
+  // Persisted across sessions
+  masterList:   lsGet('masterList', []),
+  steps:        lsGet('steps', DEFAULT_STEPS),
+  columns:      lsGet('ml_cols', []),
+  primaryCol:   lsGet('primaryCol', ''),
+  refCols:      lsGet('refCols', []),
+  submissions:  lsGet('submissions', []),
+  // Session-only (never persisted — prevents localStorage corruption)
+  rawRows:      [],
+  currentItem:  null,
+  timestamps:   {},
+  sessionStart: null,
+  timerInt:     null,
+  editCtx:      null,
+  pinVal:       '',
+  view:         'field',
+};
+
+
+// ─── UTILITIES ────────────────────────────────────────────────────────────────
+
+function fmt(s) {
+  if (s == null || s < 0) return '—';
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sc = s % 60;
+  return h > 0 ? `${h}h ${m}m` : `${m}m ${sc}s`;
+}
+function fmtTs(ms)   { return msToTime(ms); }
+function fmtFull(ms) { return ms ? new Date(ms).toLocaleString([],    { hour12: false }) : '—'; }
+function todayStr()  { return new Date().toLocaleDateString(); }
+function esc(s)      { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+
+document.getElementById('hdr-date').textContent =
+  new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+LATE_REASONS.forEach(r => document.getElementById('late-sel').add(new Option(r, r)));
+updateStats();
+renderWfList();
+if (S.columns.length)    buildMapUI();
+if (S.masterList.length) {
+  document.getElementById('ml-status').style.display = '';
+  document.getElementById('ml-count').textContent = S.masterList.length;
+}
+
+
+// ─── VIEW SWITCHING ───────────────────────────────────────────────────────────
+
+function showView(v) {
+  S.view = v;
+  ['field', 'pin', 'admin'].forEach(n => {
+    document.getElementById('view-' + n).style.display = (n === v) ? '' : 'none';
+  });
+  document.getElementById('tab-field').className = 'tab' + (v === 'field' ? ' on' : '');
+  document.getElementById('tab-admin').className  = 'tab' + (v === 'admin' ? ' on' : '');
+  document.getElementById('admin-badge').style.display = (v === 'admin') ? '' : 'none';
+}
+
+function aTab(t) {
+  ['data', 'map', 'wf', 'qrl', 'save'].forEach(n => {
+    document.getElementById('ap-' + n).className = 'atab' + (n === t ? ' show' : '');
+    document.getElementById('at-' + n).className = 'tab'  + (n === t ? ' on'   : '');
+  });
+  if (t === 'qrl')  renderQrLabelTab();
+  if (t === 'save') renderSaveTab();
+}
+
+
+// ─── PIN ──────────────────────────────────────────────────────────────────────
+
+function pinKey(k) {
+  if (k === 'del') { S.pinVal = S.pinVal.slice(0, -1); renderDots(); return; }
+  if (S.pinVal.length >= 4) return;
+  S.pinVal += k;
+  renderDots();
+  if (S.pinVal.length === 4) {
+    if (S.pinVal === ADMIN_PIN) {
+      setTimeout(() => { showView('admin'); S.pinVal = ''; renderDots(); }, 120);
+    } else {
+      document.getElementById('pin-err').style.display = '';
+      setTimeout(() => {
+        S.pinVal = ''; renderDots();
+        document.getElementById('pin-err').style.display = 'none';
+      }, 900);
+    }
+  }
+}
+function renderDots() {
+  const dots = document.getElementById('pin-dots').children;
+  for (let i = 0; i < 4; i++) dots[i].textContent = i < S.pinVal.length ? '•' : '';
+}
+
+
+// ─── FILE UPLOAD ──────────────────────────────────────────────────────────────
+
+function handleFile(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const ext  = file.name.split('.').pop().toLowerCase();
+  document.getElementById('upload-status').innerHTML =
+    `<div style="padding:10px;color:var(--muted);font-size:13px">⏳ Reading file…</div>`;
+
+  if (ext === 'csv') {
+    const r = new FileReader();
+    r.onload  = ev => { try { parseCSV(ev.target.result); } catch (err) { showUploadError(err.message); } };
+    r.onerror = () => showUploadError('Could not read file.');
+    r.readAsText(file);
+  } else {
+    if (window.XLSX) { doXlsx(file); }
+    else {
+      const script    = document.createElement('script');
+      script.src      = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+      script.onload   = () => doXlsx(file);
+      script.onerror  = () => showUploadError('Could not load XLSX library. Please save the file as CSV and upload that instead.');
+      document.head.appendChild(script);
+    }
+  }
+}
+
+function showUploadError(msg) {
+  document.getElementById('upload-status').innerHTML =
+    `<div style="background:var(--red-dk);border:1px solid var(--red-bd);border-radius:8px;padding:10px;margin-top:6px">
+      <p style="color:var(--red);font-size:13px;font-weight:700">❌ Upload failed</p>
+      <p style="color:#f87171;font-size:11px;margin-top:4px">${esc(msg)}</p>
+      <p style="color:#ef4444;font-size:11px;margin-top:4px">Try saving your file as CSV (UTF-8) and uploading that.</p>
+    </div>`;
+}
+
+function parseCSV(text) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1); // strip BOM
+  const parseLine = line => {
+    const result = []; let cur = '', inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"') { inQ = !inQ; }
+      else if (c === ',' && !inQ) { result.push(cur.trim()); cur = ''; }
+      else cur += c;
+    }
+    result.push(cur.trim());
+    return result.map(v => v.replace(/^"|"$/g, '').trim());
+  };
+  const isAnnotation = l => { const f = parseLine(l)[0] || ''; return f.startsWith('--') && f.endsWith('--'); };
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+  if (!lines.length) { showUploadError('File appears to be empty.'); return; }
+  const headerIdx = lines.findIndex(l => !isAnnotation(l));
+  if (headerIdx < 0) { showUploadError('No header row found — make sure the first row contains column names like "Marking ID".'); return; }
+  const headers = parseLine(lines[headerIdx]).filter(h => h && !h.startsWith('--'));
+  if (!headers.length) { showUploadError('Header row found but contained no valid column names.'); return; }
+  const rows = lines.slice(headerIdx + 1)
+    .filter(l => !isAnnotation(l))
+    .map(l => { const vals = parseLine(l); const obj = {}; headers.forEach((h, i) => { obj[h] = vals[i] || ''; }); return obj; })
+    .filter(r => Object.values(r).some(v => v));
+  if (!rows.length) { showUploadError(`Header found ("${headers[0]}") but no data rows below it.`); return; }
+  processData(rows, headers);
+}
+
+function doXlsx(file) {
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const wb     = XLSX.read(ev.target.result, { type: 'binary' });
+      const ws     = wb.Sheets[wb.SheetNames[0]];
+      if (!ws['!ref']) { showUploadError('Sheet appears empty.'); return; }
+      const rawAll = XLSX.utils.sheet_to_json(ws, { defval: '', header: 1 });
+      if (!rawAll.length) { showUploadError('No data in sheet.'); return; }
+      const isAnnotation = row => { const f = String(row[0] || '').trim(); return f.startsWith('--') && f.endsWith('--'); };
+      const isEmpty      = row => row.every(c => !String(c || '').trim());
+      const headerIdx    = rawAll.findIndex(row => !isEmpty(row) && !isAnnotation(row));
+      if (headerIdx < 0) { showUploadError('No header row found in sheet.'); return; }
+      const headers = rawAll[headerIdx].map(h => String(h || '').trim()).filter(h => h && !h.startsWith('--'));
+      const rows    = rawAll.slice(headerIdx + 1)
+        .filter(row => !isEmpty(row) && !isAnnotation(row))
+        .map(row => { const obj = {}; headers.forEach((h, i) => { obj[h] = String(row[i] || '').trim(); }); return obj; })
+        .filter(r => Object.values(r).some(v => v));
+      if (!rows.length) { showUploadError('Header found but no data rows below it.'); return; }
+      processData(rows, headers);
+    } catch (err) { showUploadError('Error reading file: ' + err.message + '. Try saving as CSV instead.'); }
+  };
+  r.onerror = () => showUploadError('Could not read the file.');
+  r.readAsBinaryString(file);
+}
+
+function processData(rows, cols) {
+  S.rawRows = rows; S.columns = cols;
+  lsSet('ml_cols', cols);
+  const autoP = cols.find(c => AUTO_PRIMARY.includes(c.toLowerCase().trim()));
+  if (autoP) { S.primaryCol = autoP; lsSet('primaryCol', autoP); }
+  if (!S.refCols.length) {
+    S.refCols = cols.filter(c => c !== S.primaryCol && AUTO_RECOMMENDED.includes(c.toLowerCase().trim()));
+    lsSet('refCols', S.refCols);
+  }
+  document.getElementById('upload-status').innerHTML =
+    `<div style="background:#052e16;border:1px solid var(--green-bd);border-radius:8px;padding:10px;margin-top:6px">
+      <p style="color:var(--green);font-size:13px;font-weight:700">✅ ${rows.length} rows · ${cols.length} columns detected</p>
+      <p style="color:#4ade80;font-size:11px;margin-top:4px">${cols.slice(0,5).map(esc).join(' · ')}${cols.length>5?` · +${cols.length-5} more`:''}</p>
+      ${autoP?`<p style="color:var(--yellow);font-size:11px;margin-top:4px">⚡ Auto-detected Primary ID: <strong>${esc(autoP)}</strong></p>`:''}
+    </div>`;
+  buildMapUI();
+  if (S.primaryCol) { applyMapping(); aTab('map'); }
+}
+
+
+// ─── COLUMN MAPPING ───────────────────────────────────────────────────────────
+
+function buildMapUI() {
+  if (!S.columns.length) return;
+  document.getElementById('map-hint').style.display = 'none';
+  const mu = document.getElementById('map-ui'); mu.style.display = 'flex';
+  const sel = document.getElementById('pri-sel');
+  sel.innerHTML = `<option value="">— Select column —</option>`
+    + S.columns.map(c => `<option value="${esc(c)}"${c===S.primaryCol?' selected':''}>${esc(c)}</option>`).join('');
+  sel.onchange = e => { S.primaryCol = e.target.value; lsSet('primaryCol', S.primaryCol); rebuildRefList(); };
+  rebuildRefList();
+}
+
+function rebuildRefList() {
+  const el = document.getElementById('ref-list'); el.innerHTML = '';
+  const available = S.columns.filter(c => c !== S.primaryCol);
+  if (!available.length) {
+    el.innerHTML = `<p style="color:var(--dim);font-size:12px;padding:8px 0">No other columns available. Set a Primary ID first.</p>`;
+    return;
+  }
+  available.forEach(c => {
+    const badge = getFieldBadge(c);
+    const lbl   = document.createElement('label');
+    lbl.style.cssText = 'display:flex;align-items:center;gap:8px;padding:7px 6px;border-radius:6px;cursor:pointer;transition:background .1s';
+    lbl.onmouseover = () => lbl.style.background = '#27272a';
+    lbl.onmouseout  = () => lbl.style.background = '';
+    const cb = document.createElement('input'); cb.type = 'checkbox';
+    cb.style.cssText = 'width:auto;accent-color:#f59e0b;flex-shrink:0';
+    cb.checked  = S.refCols.includes(c);
+    cb.onchange = ev => { S.refCols = ev.target.checked ? [...S.refCols, c] : S.refCols.filter(r => r !== c); lsSet('refCols', S.refCols); };
+    const badgeEl = document.createElement('span');
+    badgeEl.style.cssText = `background:${badge.bg};color:${badge.color};border:1px solid ${badge.border};font-size:8px;font-weight:800;padding:1px 5px;border-radius:3px;white-space:nowrap;flex-shrink:0`;
+    badgeEl.textContent = badge.label;
+    const nameEl = document.createElement('span');
+    nameEl.style.cssText = 'font-size:13px;color:#d4d4d8;flex:1';
+    nameEl.textContent = c;
+    lbl.appendChild(cb); lbl.appendChild(badgeEl); lbl.appendChild(nameEl);
+    el.appendChild(lbl);
+  });
+}
+
+function selectAllRefs() {
+  S.refCols = [...S.columns.filter(c => c !== S.primaryCol)];
+  lsSet('refCols', S.refCols); rebuildRefList();
+}
+
+function applyMapping() {
+  if (!S.primaryCol) { alert('Please select a Primary ID column.'); return; }
+  S.masterList = S.rawRows
+    .map(r => ({ id: String(r[S.primaryCol] ?? '').trim(), refs: Object.fromEntries(S.refCols.map(c => [c, r[c] ?? ''])) }))
+    .filter(r => r.id);
+  lsSet('masterList', S.masterList);
+  updateStats();
+  document.getElementById('ml-status').style.display = '';
+  document.getElementById('ml-count').textContent = S.masterList.length;
+  const old = document.getElementById('mapping-success'); if (old) old.remove();
+  const banner = document.createElement('div');
+  banner.id = 'mapping-success';
+  banner.style.cssText = 'background:#052e16;border:1px solid var(--green-bd);border-radius:8px;padding:12px;margin-top:8px';
+  banner.innerHTML = `
+    <p style="color:var(--green);font-weight:700;font-size:13px">✅ ${S.masterList.length} units loaded into Master List</p>
+    <p style="color:#4ade80;font-size:11px;margin-top:4px">Primary ID: <strong>${esc(S.primaryCol)}</strong>${S.refCols.length?' · Fields: '+S.refCols.map(c=>'<strong>'+esc(c)+'</strong>').join(', '):'  · No reference fields selected'}</p>
+    <button onclick="showView('field')" style="margin-top:10px;width:100%;padding:10px;background:#f59e0b;color:#000;border:none;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer">→ Go to Field View</button>`;
+  document.getElementById('map-ui').appendChild(banner);
+}
+
+
+// ─── WORKFLOW STEPS (ADMIN) ───────────────────────────────────────────────────
+
+function renderWfList() {
+  const el = document.getElementById('wf-list'); el.innerHTML = '';
+  S.steps.forEach((s, i) => {
+    const d = document.createElement('div');
+    d.style.cssText = 'display:flex;align-items:center;gap:8px;background:#09090b;border:1px solid #27272a;border-radius:8px;padding:8px 12px';
+    d.innerHTML = `<span style="color:#f59e0b;font-family:monospace;font-size:12px;min-width:20px">S${i+1}</span>
+      <span style="flex:1;font-size:13px">${esc(s.label)}</span>
+      <button class="btn-gray" onclick="moveStep(${i},-1)" ${i===0?'disabled':''} style="padding:2px 8px;font-size:14px">↑</button>
+      <button class="btn-gray" onclick="moveStep(${i}, 1)" ${i===S.steps.length-1?'disabled':''} style="padding:2px 8px;font-size:14px">↓</button>
+      <button class="btn-red"  onclick="removeStep('${s.id}')" style="padding:2px 8px">×</button>`;
+    el.appendChild(d);
+  });
+  document.getElementById('s-steps').textContent = S.steps.length;
+}
+function addStep() {
+  const inp = document.getElementById('new-step'), v = inp.value.trim(); if (!v) return;
+  S.steps = [...S.steps, { id: 's' + Date.now(), label: v }];
+  lsSet('steps', S.steps); inp.value = ''; renderWfList();
+}
+function removeStep(id) { S.steps = S.steps.filter(s => s.id !== id); lsSet('steps', S.steps); renderWfList(); }
+function moveStep(i, d) {
+  const a = [...S.steps], n = i + d;
+  if (n < 0 || n >= a.length) return;
+  [a[i], a[n]] = [a[n], a[i]]; S.steps = a; lsSet('steps', a); renderWfList();
+}
+
+
+// ─── FIELD — LOOKUP & RESET ───────────────────────────────────────────────────
+
+function doLookup() {
+  const q     = document.getElementById('id-input').value.trim().toUpperCase(); if (!q) return;
+  const found = S.masterList.find(m => m.id.toUpperCase() === q);
+  S.currentItem  = found ? { ...found } : null;
+  S.timestamps   = {}; S.sessionStart = Date.now();
+  document.getElementById('reset-btn').style.display = '';
+  document.getElementById('not-found').style.display = found ? 'none' : '';
+  if (found) {
+    const box = document.getElementById('id-info'); box.style.display = '';
+    box.innerHTML = `<span class="badge badge-green">✓ VERIFIED</span>
+      <span class="mono" style="color:#f59e0b;font-weight:700;font-size:16px">${esc(found.id)}</span>`
+      + Object.entries(found.refs||{}).map(([k,v]) => `<span class="badge badge-blue">${esc(k)}: ${esc(v)}</span>`).join('');
+    showStepsCard();
+  } else {
+    document.getElementById('id-info').style.display    = 'none';
+    document.getElementById('steps-card').style.display = 'none';
+  }
+}
+function doOverride() {
+  const q = document.getElementById('id-input').value.trim().toUpperCase();
+  S.currentItem = { id: q, refs: {}, isOverride: true }; S.sessionStart = Date.now();
+  document.getElementById('not-found').style.display = 'none';
+  const box = document.getElementById('id-info'); box.style.display = '';
+  box.innerHTML = `<span class="badge badge-amber">⚡ OVERRIDE</span>
+    <span class="mono" style="color:#f59e0b;font-weight:700;font-size:16px">${esc(q)}</span>
+    <span style="font-size:11px;color:var(--muted)">New / unregistered item</span>`;
+  showStepsCard();
+}
+function showStepsCard() { document.getElementById('steps-card').style.display = ''; renderSteps(); startTimer(); }
+function doReset() {
+  clearInterval(S.timerInt);
+  S.currentItem = null; S.timestamps = {}; S.sessionStart = null;
+  document.getElementById('id-input').value            = '';
+  document.getElementById('not-found').style.display   = 'none';
+  document.getElementById('id-info').style.display     = 'none';
+  document.getElementById('steps-card').style.display  = 'none';
+  document.getElementById('reset-btn').style.display   = 'none';
+  document.getElementById('timer').style.display       = 'none';
+}
+
+
+// ─── FIELD — STEPS ────────────────────────────────────────────────────────────
+
+function getDur(id)      { const t = S.timestamps[id]; if (!t?.start || !t?.end) return null; return Math.floor((t.end - t.start) / 1000); }
+function startStep(id)   { S.timestamps[id] = { ...(S.timestamps[id]||{}), start: Date.now() }; renderSteps(); }
+function endStep(id) {
+  S.timestamps[id] = { ...(S.timestamps[id] || {}), end: Date.now() };
+  renderSteps();
+  // Auto-prompt submit when all steps are done
+  const allDone = S.steps.length > 0 && S.steps.every(s => S.timestamps[s.id]?.start && S.timestamps[s.id]?.end);
+  if (allDone) setTimeout(() => document.getElementById('submit-btn').scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+}
+function setDelay(id, v) { if (S.timestamps[id]) S.timestamps[id].delayReason = v; }
+
+function renderSteps() {
+  const el = document.getElementById('steps-list'); el.innerHTML = '';
+  S.steps.forEach((step, i) => {
+    const ts      = S.timestamps[step.id] || {};
+    const started = !!ts.start, ended = !!ts.end;
+    const dur     = getDur(step.id), longDur = dur != null && dur > DELAY_T;
+
+    const div = document.createElement('div');
+    div.className = `step ${started ? (ended ? 'done' : 'act') : ''}`;
+    div.id = 'step-' + step.id;
+
+    // ── Header: step number + label + duration + action button ──
+    const hdr = document.createElement('div');
+    hdr.className = 'step-row';
+    hdr.innerHTML = `
+      <span style="font-family:monospace;color:${ended?'#86efac':started?'#fcd34d':'#52525b'};font-size:11px;min-width:20px">S${i+1}</span>
+      <span style="flex:1;font-size:14px;font-weight:600">${esc(step.label)}</span>
+      ${dur != null ? `<span class="badge ${longDur?'badge-amber':'badge-green'}">${fmt(dur)}</span>` : ''}`;
+
+    if (!started) {
+      const btn = document.createElement('button');
+      btn.className = 'btn-amber'; btn.textContent = '▶ Start';
+      btn.style.cssText = 'font-size:13px;padding:6px 16px';
+      btn.onclick = () => startStep(step.id);
+      hdr.appendChild(btn);
+    } else if (!ended) {
+      const btn = document.createElement('button');
+      btn.className = 'btn-green'; btn.textContent = '■ End';
+      btn.style.cssText = 'font-size:13px;padding:6px 16px';
+      btn.onclick = () => endStep(step.id);
+      hdr.appendChild(btn);
+    }
+    div.appendChild(hdr);
+
+    // ── Timestamp rows ──
+    const tsWrap = document.createElement('div');
+    tsWrap.style.cssText = 'display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)';
+
+    // Start row — always shown once unit is loaded (so user can tap to set manually)
+    const startBtn = document.createElement('button');
+    startBtn.style.cssText = `display:flex;align-items:center;gap:10px;width:100%;background:${started?'#1c1500':'var(--bg2)'};border:1px solid ${started?'#92400e':'var(--border2)'};border-radius:8px;padding:10px 12px;cursor:pointer;text-align:left`;
+    startBtn.innerHTML = `
+      <span style="font-size:12px;color:var(--dim);font-weight:700;letter-spacing:.06em;min-width:44px">▶ START</span>
+      <span style="font-family:monospace;font-size:17px;font-weight:700;flex:1;color:${started?'var(--yellow)':'var(--dim)'}">
+        ${started ? fmtTs(ts.start) : '—'}
+      </span>
+      <span style="font-size:11px;color:var(--dim)">${started?'✏ edit':''}</span>`;
+    startBtn.onclick = () => openEdit(step.id, 'start');
+    tsWrap.appendChild(startBtn);
+
+    // End row
+    const endBtn = document.createElement('button');
+    endBtn.style.cssText = `display:flex;align-items:center;gap:10px;width:100%;background:${ended?'#001a0a':'var(--bg2)'};border:1px solid ${ended?'#166534':'var(--border2)'};border-radius:8px;padding:10px 12px;cursor:pointer;text-align:left`;
+    endBtn.innerHTML = `
+      <span style="font-size:12px;color:var(--dim);font-weight:700;letter-spacing:.06em;min-width:44px">■ END</span>
+      <span style="font-family:monospace;font-size:17px;font-weight:700;flex:1;color:${ended?'var(--green)':'var(--dim)'}">
+        ${ended ? fmtTs(ts.end) : (started ? 'tap to end' : '—')}
+      </span>
+      <span style="font-size:11px;color:var(--dim)">${ended?'✏ edit':''}</span>`;
+    endBtn.onclick = () => ended ? openEdit(step.id, 'end') : (started ? endStep(step.id) : null);
+    tsWrap.appendChild(endBtn);
+
+    div.appendChild(tsWrap);
+
+    // ── Delay reason ──
+    if (longDur) {
+      const dr = ts.delayReason || '';
+      const delayDiv = document.createElement('div');
+      delayDiv.style.cssText = 'margin-top:8px';
+      delayDiv.innerHTML = `
+        <label style="font-size:11px;color:var(--yellow);display:block;margin-bottom:4px">⚠ Delay reason required (&gt;${fmt(DELAY_T)})</label>
+        <select onchange="setDelay('${step.id}',this.value)">
+          <option value="">— Select reason —</option>
+          ${DELAY_REASONS.map(r => `<option value="${r}"${dr===r?' selected':''}>${r}</option>`).join('')}
+        </select>`;
+      div.appendChild(delayDiv);
+    }
+
+    el.appendChild(div);
+  });
+
+  // Late-start warning
+  const firstStart = S.steps[0] ? S.timestamps[S.steps[0].id]?.start : null;
+  const late = S.sessionStart && firstStart ? Math.floor((firstStart - S.sessionStart) / 1000) : 0;
+  const lw = document.getElementById('late-wrap');
+  if (late > LATE_T) { lw.style.display = ''; document.getElementById('late-label').textContent = `⚠️ Late start (+${fmt(late)}) — reason required`; }
+  else lw.style.display = 'none';
+
+  // Progress indicator
+  const allDone   = S.steps.length > 0 && S.steps.every(s => S.timestamps[s.id]?.start && S.timestamps[s.id]?.end);
+  const doneCount = S.steps.filter(s => S.timestamps[s.id]?.start && S.timestamps[s.id]?.end).length;
+  const prog = document.getElementById('steps-progress');
+  if (allDone)        prog.innerHTML = '';
+  else if (doneCount) prog.innerHTML = `<span style="color:var(--amber)">${doneCount}/${S.steps.length} steps done</span> — complete all steps to submit`;
+  else                prog.innerHTML = 'Start each step to begin timing';
+  document.getElementById('submit-btn').style.display = allDone ? '' : 'none';
+}
+
+function startTimer() {
+  clearInterval(S.timerInt);
+  const el = document.getElementById('timer'); el.style.display = '';
+  S.timerInt = setInterval(() => { if (!S.sessionStart) return; el.textContent = '⏱ ' + fmt(Math.floor((Date.now() - S.sessionStart) / 1000)); }, 500);
+}
+
+
+// ─── EDIT TIMESTAMP MODAL ─────────────────────────────────────────────────────
+
+function openEdit(stepId, field) {
+  S.editCtx = { stepId, field };
+  const step = S.steps.find(s => s.id === stepId);
+  const icon = field === 'start' ? '▶' : '■';
+  const word = field === 'start' ? 'Start' : 'End';
+  document.getElementById('edit-title').textContent = `${icon} Edit ${word} Time`;
+  document.getElementById('edit-lbl').innerHTML =
+    `Step: <span style="color:var(--amber);font-weight:700">${esc(step?.label || stepId)}</span>`;
+  const ms = S.timestamps[stepId]?.[field];
+  document.getElementById('edit-time').value = ms ? new Date(ms).toTimeString().slice(0, 8) : '';
+  document.getElementById('m-edit').classList.add('show');
+  setTimeout(() => document.getElementById('edit-time').focus(), 100);
+}
+function applyEdit() {
+  const v = document.getElementById('edit-time').value; if (!v) return;
+  const [h, m, s] = v.split(':').map(Number);
+  const d = new Date(); d.setHours(h, m, s, 0);
+  const { stepId, field } = S.editCtx;
+  S.timestamps[stepId] = { ...(S.timestamps[stepId] || {}), [field]: d.getTime() };
+  closeEdit(); renderSteps();
+}
+function closeEdit() { document.getElementById('m-edit').classList.remove('show'); }
+
+
+// ─── SUBMIT ───────────────────────────────────────────────────────────────────
+
+function totalDur() {
+  const ts = Object.values(S.timestamps);
+  const ss = ts.map(v => v.start).filter(Boolean), ee = ts.map(v => v.end).filter(Boolean);
+  if (!ss.length || !ee.length) return null;
+  return Math.floor((Math.max(...ee) - Math.min(...ss)) / 1000);
+}
+
+function doSubmit() {
+  const firstStart = S.steps[0] ? S.timestamps[S.steps[0].id]?.start : null;
+  const late = S.sessionStart && firstStart ? Math.floor((firstStart - S.sessionStart) / 1000) : 0;
+  if (late > LATE_T && !document.getElementById('late-sel').value) { alert('⚠️ Late start detected. Please select a reason.'); return; }
+  const td = totalDur();
+  if (td > DELAY_T) {
+    const missing = S.steps.filter(s => getDur(s.id) > DELAY_T && !S.timestamps[s.id]?.delayReason);
+    if (missing.length) { alert('⚠️ Provide delay reasons for: ' + missing.map(s => s.label).join(', ')); return; }
+  }
+
+  // Snapshot timestamps by step label (not just id) so data is never lost
+  const stepPayload = S.steps.map(s => {
+    const ts = S.timestamps[s.id] || {};
+    return {
+      id:          s.id,
+      label:       s.label,
+      startMs:     ts.start || null,
+      endMs:       ts.end   || null,
+      start:       fmtFull(ts.start),
+      end:         fmtFull(ts.end),
+      duration:    getDur(s.id),
+      delayReason: ts.delayReason || null,
+    };
+  });
+
+  const payload = {
+    id:           S.currentItem.id,
+    date:         todayStr(),
+    refs:         S.currentItem.refs || {},
+    isOverride:   !!S.currentItem.isOverride,
+    steps:        stepPayload,
+    lateStartSecs: late,
+    lateReason:   document.getElementById('late-sel').value,
+    totalDuration: td,
+    submittedAt:  new Date().toISOString(),
+  };
+
+  S.submissions = [payload, ...S.submissions];
+  lsSet('submissions', S.submissions);
+  updateStats();
+  try { fetch(GOOGLE_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) }); } catch {}
+  showSubmitResult(payload);
+}
+
+
+// ─── QR (SUBMISSION RESULT) ───────────────────────────────────────────────────
+
+function msToTime(ms) {
+  if (!ms) return '—';
+  const d = new Date(ms);
+  const h = String(d.getHours()).padStart(2, '0');
+  const m = String(d.getMinutes()).padStart(2, '0');
+  const s = String(d.getSeconds()).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
+function stepTime(st, field) {
+  // Use epoch ms if available (all new records)
+  const ms = st[field + 'Ms'];
+  if (ms) return msToTime(ms);
+  // Fallback: parse time out of stored locale string (old records)
+  const str = st[field];
+  if (!str || str === '—') return '—';
+  const parts = str.split(/[\s,\u00a0]+/);
+  return parts.find(p => /^\d{1,2}:\d{2}(:\d{2})?$/.test(p)) || str;
+}
+
+function showSubmitResult(p) {
+  document.getElementById('qr-id-lbl').textContent = p.id;
+  let html = '';
+  p.steps.forEach(s => {
+    html += `<div style="padding:6px 0;border-bottom:1px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="color:var(--text);font-size:12px;font-weight:600">${esc(s.label)}</span>
+        <span style="font-family:monospace;color:${s.duration > DELAY_T ? 'var(--yellow)' : 'var(--green)'};font-weight:700;font-size:13px">${fmt(s.duration)}</span>
+      </div>
+      <div style="display:flex;gap:12px;margin-top:3px;font-size:11px;color:var(--dim)">
+        <span>▶ ${stepTime(s,'start')}</span>
+        <span>■ ${stepTime(s,'end')}</span>
+        ${s.delayReason ? `<span style="color:var(--yellow)">⚠ ${esc(s.delayReason)}</span>` : ''}
+      </div>
+    </div>`;
+  });
+  html += `<div style="display:flex;justify-content:space-between;font-weight:700;padding-top:8px">
+    <span style="font-size:13px">Total</span>
+    <span style="font-family:monospace;color:var(--amber);font-size:14px">${fmt(p.totalDuration)}</span>
+  </div>`;
+  document.getElementById('qr-breakdown').innerHTML = html;
+  document.getElementById('m-qr').classList.add('show');
+}
+
+function closeQr() { document.getElementById('m-qr').classList.remove('show'); doReset(); }
+
+
+// ─── LOG ──────────────────────────────────────────────────────────────────────
+
+function openLog() {
+  document.getElementById('log-list').innerHTML = S.submissions.length === 0
+    ? `<p style="color:var(--dim);text-align:center;padding:32px 0;font-size:13px">No submissions yet.</p>`
+    : S.submissions.map(s => {
+        const stepRows = (s.steps || []).map(st => {
+          const durColor  = (st.duration||0) > DELAY_T ? 'var(--yellow)' : 'var(--green)';
+          const startTime = stepTime(st, 'start');
+          const endTime   = stepTime(st, 'end');
+          return `<div style="padding:4px 0;border-bottom:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px">
+              <span style="color:var(--muted);flex:1;min-width:60px">${esc(st.label)}</span>
+              <span style="font-family:monospace;color:var(--dim);font-size:10px;margin:0 8px;white-space:nowrap">${startTime} → ${endTime}</span>
+              <span style="font-family:monospace;font-weight:700;color:${durColor};min-width:52px;text-align:right">${fmt(st.duration)}</span>
+            </div>
+          </div>`;
+        }).join('');
+
+        const refBadges = Object.entries(s.refs || {})
+          .filter(([, v]) => v)
+          .map(([k, v]) => `<span class="badge badge-blue" style="font-size:9px">${esc(k)}: ${esc(v)}</span>`)
+          .join('');
+
+        return `<div class="card" style="padding:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <span style="font-family:monospace;color:var(--amber);font-weight:700;font-size:15px">${esc(s.id)}</span>
+            <span class="badge ${s.isOverride ? 'badge-amber' : 'badge-green'}">${s.isOverride ? 'Override' : 'Verified'}</span>
+          </div>
+          ${refBadges ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">${refBadges}</div>` : ''}
+          <div style="margin-bottom:6px">${stepRows}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding-top:6px">
+            <div style="display:flex;gap:10px;font-size:11px;color:var(--dim)">
+              <span>📅 ${s.date}</span>
+              ${s.lateReason ? `<span>⚠️ ${esc(s.lateReason)}</span>` : ''}
+            </div>
+            <span style="font-family:monospace;color:var(--amber);font-weight:700;font-size:13px">⏱ ${fmt(s.totalDuration)}</span>
+          </div>
+        </div>`;
+      }).join('');
+  document.getElementById('m-log').classList.add('show');
+}
+function clearLog()   { if (!confirm('Clear all submissions?')) return; S.submissions=[]; lsSet('submissions',[]); updateStats(); openLog(); }
+
+
+// ─── WHATSAPP REPORT ──────────────────────────────────────────────────────────
+
+function sendWA() {
+  const ts  = S.submissions.filter(s => s.date === todayStr());
+  if (!ts.length) { alert('No submissions today to report.'); return; }
+  const avg = Math.round(ts.reduce((a, b) => a + (b.totalDuration || 0), 0) / ts.length);
+
+  const lines = ts.map(s => {
+    const stepLines = (s.steps || [])
+      .map(st => `   • ${st.label}: ${fmt(st.duration)}  (${stepTime(st,'start')} → ${stepTime(st,'end')})`)
+      .join('\n');
+    return `*${s.id}*${s.isOverride ? ' _(override)_' : ''}  ⏱ ${fmt(s.totalDuration)}\n${stepLines}${s.lateReason ? '\n   ⚠ Late: ' + s.lateReason : ''}`;
+  }).join('\n\n');
+
+  const msg = `🏗️ *Construction Daily Report — ${todayStr()}*\n\n`
+    + `📦 Units Completed: ${ts.length}   ⏱ Avg: ${fmt(avg)}\n`
+    + `${'─'.repeat(30)}\n\n`
+    + lines
+    + `\n\n_Sent via Construction OS_`;
+  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+}
+
+
+// ─── STATS ────────────────────────────────────────────────────────────────────
+
+function updateStats() {
+  const mlEl = document.getElementById('s-ml');
+  mlEl.textContent = S.masterList.length; mlEl.style.color = S.masterList.length > 0 ? '#86efac' : '#52525b';
+  document.getElementById('s-steps').textContent = S.steps.length;
+  const tc = S.submissions.filter(s => s.date === todayStr()).length;
+  document.getElementById('s-today').textContent = tc;
+  document.getElementById('log-count').textContent = tc;
+}
+
+
+// ─── TEMPLATE DOWNLOAD ────────────────────────────────────────────────────────
+
+function downloadTemplate() {
+  const rows = [
+    ['Marking ID','Drawing No','Material Type','Zone / Location','Revision','Weight (kg)','Assembly','Contractor','Inspection Tag','Notes','Custom Field 1','Custom Field 2'],
+    ['-- MANDATORY --','-- RECOMMENDED --','-- RECOMMENDED --','-- OPTIONAL --','-- OPTIONAL --','-- OPTIONAL --','-- OPTIONAL --','-- OPTIONAL --','-- OPTIONAL --','-- OPTIONAL --','-- ADD YOUR OWN --','-- ADD YOUR OWN --'],
+    ['MK-001','DWG-A-101','Steel Beam HEA200','Zone A','Rev-B','148','ASM-01','Contractor A','QC-2024-001','Priority item','',''],
+    ['MK-002','DWG-A-102','Steel Column UC203','Zone A','Rev-B','92','ASM-01','Contractor A','','','',''],
+    ['MK-003','DWG-B-201','Plate 10mm THK','Zone B','Rev-C','34','ASM-02','Contractor B','QC-2024-002','Check weld spec','',''],
+    ['MK-004','DWG-B-202','Plate 12mm THK','Zone B','Rev-C','41','ASM-02','Contractor B','','','',''],
+    ['MK-005','DWG-C-301','Purlin Z150','Roof','Rev-A','18','ASM-03','','','','',''],
+    ['MK-006','DWG-C-302','Purlin Z150','Roof','Rev-A','18','ASM-03','','','','',''],
+    ['MK-007','DWG-D-401','Girt C200','Wall N','Rev-B','22','ASM-04','Contractor C','','','',''],
+    ['MK-008','DWG-D-402','Girt C200','Wall S','Rev-B','22','ASM-04','Contractor C','','','',''],
+    ['MK-009','DWG-E-501','Base Plate 300x300','Zone A','Rev-A','28','ASM-01','','QC-2024-003','Epoxy grouting','',''],
+    ['MK-010','DWG-E-502','Base Plate 400x400','Zone B','Rev-A','48','ASM-02','','','','',''],
+  ];
+  const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g,'""') + '"').join(',')).join('\r\n');
+  document.getElementById('tpl-text').value = csv;
+  document.getElementById('tpl-copied').style.display = 'none';
+  document.getElementById('m-tpl').classList.add('show');
+}
+function copyTemplate() {
+  const ta = document.getElementById('tpl-text'); ta.select();
+  try { navigator.clipboard.writeText(ta.value).then(() => { document.getElementById('tpl-copied').style.display=''; }).catch(()=>{ document.execCommand('copy'); document.getElementById('tpl-copied').style.display=''; }); }
+  catch (e) { document.execCommand('copy'); document.getElementById('tpl-copied').style.display=''; }
+}
+
+
+// ─── BULK QR LABELS (ADMIN → PDF) ────────────────────────────────────────────
+
+let qrlSelected = new Set();
+
+function renderQrLabelTab() {
+  if (!S.masterList.length) { document.getElementById('qrl-empty').style.display=''; document.getElementById('qrl-ui').style.display='none'; return; }
+  document.getElementById('qrl-empty').style.display='none'; document.getElementById('qrl-ui').style.display='flex';
+  if (!qrlSelected.size) S.masterList.forEach(m => qrlSelected.add(m.id));
+  renderQrLabelList();
+}
+function renderQrLabelList() {
+  const filter = (document.getElementById('qrl-filter').value||'').toLowerCase();
+  const el = document.getElementById('qrl-list'); el.innerHTML='';
+  S.masterList.filter(m => !filter || m.id.toLowerCase().includes(filter)).forEach(m => {
+    const row = document.createElement('label');
+    row.style.cssText='display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:5px;cursor:pointer;font-size:12px';
+    row.onmouseover=()=>row.style.background='#27272a'; row.onmouseout=()=>row.style.background='';
+    const cb=document.createElement('input'); cb.type='checkbox';
+    cb.style.cssText='width:auto;accent-color:#f59e0b;flex-shrink:0';
+    cb.checked=qrlSelected.has(m.id);
+    cb.onchange=()=>{ cb.checked?qrlSelected.add(m.id):qrlSelected.delete(m.id); updateQrlCount(); };
+    const idSpan=document.createElement('span'); idSpan.style.cssText='color:#f59e0b;font-family:monospace;font-weight:700;min-width:80px'; idSpan.textContent=m.id;
+    const refSpan=document.createElement('span'); refSpan.style.cssText='color:#71717a;font-size:11px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+    refSpan.textContent=Object.values(m.refs||{}).filter(v=>v).slice(0,2).join(' · ');
+    row.appendChild(cb); row.appendChild(idSpan); row.appendChild(refSpan); el.appendChild(row);
+  });
+  updateQrlCount();
+}
+function updateQrlCount() { document.getElementById('qrl-sel-count').textContent = qrlSelected.size + ' selected'; }
+function qrlSelectAll(v) { if(v) S.masterList.forEach(m=>qrlSelected.add(m.id)); else qrlSelected.clear(); renderQrLabelList(); }
+
+/** Draws a deterministic visual QR pattern for bulk label printing. */
+function drawQRtoCanvas(id, canvas) {
+  const ctx=canvas.getContext('2d'), W=canvas.width, H=canvas.height;
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+  let h=0; for(let i=0;i<id.length;i++) h=Math.imul(31,h)+id.charCodeAt(i)|0;
+  const CELLS=21, cell=Math.floor((W-4)/CELLS), off=2;
+  const fp=(cx,cy)=>{ ctx.fillStyle='#000'; ctx.fillRect(off+cx*cell,off+cy*cell,7*cell,7*cell); ctx.fillStyle='#fff'; ctx.fillRect(off+(cx+1)*cell,off+(cy+1)*cell,5*cell,5*cell); ctx.fillStyle='#000'; ctx.fillRect(off+(cx+2)*cell,off+(cy+2)*cell,3*cell,3*cell); };
+  fp(0,0); fp(CELLS-7,0); fp(0,CELLS-7);
+  for(let i=8;i<CELLS-8;i++){ if(i%2===0){ ctx.fillStyle='#000'; ctx.fillRect(off+i*cell,off+6*cell,cell,cell); ctx.fillRect(off+6*cell,off+i*cell,cell,cell); } }
+  for(let r=0;r<CELLS;r++) for(let c=0;c<CELLS;c++){
+    const inF=(r<8&&c<8)||(r<8&&c>CELLS-9)||(r>CELLS-9&&c<8)||(r===6)||(c===6);
+    if(!inF){ const bit=(Math.imul(h^(r*CELLS+c),2654435761)^Math.imul(r^c^h,1234567))%2===0; if(bit){ ctx.fillStyle='#000'; ctx.fillRect(off+c*cell,off+r*cell,cell,cell); } }
+  }
+}
+
+function printQrLabels() {
+  const selected = S.masterList.filter(m => qrlSelected.has(m.id));
+  if (!selected.length) { alert('No units selected.'); return; }
+  const btn = document.querySelector("[onclick='printQrLabels()']");
+  if (btn) { btn.textContent='⏳ Generating PDF…'; btn.disabled=true; }
+  const done = ()=>{ if(btn){ btn.textContent='🖨 Print / Save PDF'; btn.disabled=false; } };
+  const sizeMap={sm:80,md:130,lg:190}, refsMode=document.getElementById('qrl-refs').value;
+  const cols=parseInt(document.getElementById('qrl-cols').value)||3, px=sizeMap[document.getElementById('qrl-size').value]||130;
+  const labels=selected.map(m=>{
+    const c=document.createElement('canvas'); c.width=px; c.height=px; drawQRtoCanvas(m.id,c);
+    const refs=m.refs||{}; let refLines=[];
+    if(refsMode==='all') refLines=Object.entries(refs).filter(([,v])=>v).map(([,v])=>String(v));
+    else if(refsMode==='2') refLines=Object.entries(refs).filter(([,v])=>v).slice(0,2).map(([,v])=>String(v));
+    return {id:m.id, dataUrl:c.toDataURL('image/png'), refs:refLines};
+  });
+  Promise.all(labels.map(l=>new Promise(res=>{
+    const img=new Image(); img.onload=()=>{ const c2=document.createElement('canvas'); c2.width=px; c2.height=px; c2.getContext('2d').drawImage(img,0,0); res({...l,jpeg:c2.toDataURL('image/jpeg',0.92)}); }; img.src=l.dataUrl;
+  }))).then(lbls=>{ try{ buildAndDownloadPDF(lbls,cols,px,refsMode); done(); } catch(e){ done(); alert('PDF error: '+e.message); } });
+}
+
+/**
+ * Pure-JS PDF 1.4 writer — no external library required.
+ * Embeds JPEG image XObjects and writes a valid cross-reference table.
+ */
+function buildAndDownloadPDF(labels, cols, px, refsMode) {
+  const PW=595, PH=842, MAR=28, GAP=8;
+  const COLS=cols, cellW=Math.floor((PW-MAR*2-(COLS-1)*GAP)/COLS);
+  const imgPt=cellW-8, idH=12, refH=9;
+  const nRefs=refsMode==='0'?0:refsMode==='2'?2:4;
+  const cellH=imgPt+4+idH+(nRefs>0?nRefs*refH+2:0)+8;
+  const imgBufs=labels.map(l=>({b64:l.jpeg.split(',')[1],w:px,h:px}));
+  const rowsPerPage=Math.floor((PH-MAR*2+GAP)/(cellH+GAP)), perPage=COLS*rowsPerPage;
+  const pageGroups=[[]];
+  labels.forEach(l=>{ if(pageGroups[pageGroups.length-1].length>=perPage) pageGroups.push([]); pageGroups[pageGroups.length-1].push(l); });
+  const N=labels.length, NP=pageGroups.length;
+  const OBJ_CATALOG=1, OBJ_PAGES=2, OBJ_IMG_BASE=3;
+  const OBJ_PAGE_BASE=OBJ_IMG_BASE+N, OBJ_CONTENT_BASE=OBJ_PAGE_BASE+NP, TOTAL_OBJS=OBJ_CONTENT_BASE+NP;
+  const chunks=[], objOffsets=new Array(TOTAL_OBJS+1).fill(0); let pos=0;
+  const pdfStr=s=>String(s).replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+  const writeStr=s=>{ const b=new TextEncoder().encode(s); chunks.push(b); pos+=b.length; };
+  const writeRaw=b=>{ chunks.push(b); pos+=b.length; };
+  const startObj=id=>{ objOffsets[id]=pos; writeStr(`${id} 0 obj\n`); };
+  const endObj=()=>writeStr('endobj\n\n');
+  writeStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+  // Image XObjects
+  for(let i=0;i<N;i++){
+    const {b64,w,h}=imgBufs[i], bin=atob(b64), bytes=new Uint8Array(bin.length);
+    for(let j=0;j<bin.length;j++) bytes[j]=bin.charCodeAt(j);
+    startObj(OBJ_IMG_BASE+i);
+    writeStr(`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`);
+    writeRaw(bytes); writeStr('\nendstream\n'); endObj();
+  }
+  // Content streams
+  const contentStreams=pageGroups.map(group=>{
+    let cs=`BT /F1 8 Tf ${MAR} ${PH-18} Td (Construction OS - QR Labels - ${new Date().toLocaleDateString().replace(/[()]/g,'')}) Tj ET\n`;
+    let cx=MAR, cy=PH-MAR-cellH, pc=0;
+    group.forEach(lbl=>{
+      const gi=labels.indexOf(lbl);
+      cs+=`q 0.7 G ${cx} ${cy} ${cellW} ${cellH} re S Q\n`;
+      const ix=cx+4, iy=cy+idH+(nRefs>0?nRefs*refH+4:0)+4;
+      cs+=`q ${imgPt} 0 0 ${imgPt} ${ix} ${iy} cm /Im${gi+1} Do Q\n`;
+      cs+=`BT /F1 ${Math.min(9,Math.max(5,Math.floor(cellW*0.11)))} Tf ${cx+cellW/2} ${cy+4} Td (${pdfStr(lbl.id)}) Tj ET\n`;
+      if(nRefs>0) lbl.refs.slice(0,nRefs).forEach((r,ri)=>{ cs+=`BT /F1 7 Tf ${cx+cellW/2} ${cy+idH+4+ri*refH} Td (${pdfStr(String(r).slice(0,28))}) Tj ET\n`; });
+      pc++; if(pc>=COLS){pc=0;cx=MAR;cy-=cellH+GAP;}else cx+=cellW+GAP;
+    });
+    return cs;
+  });
+  for(let pi=0;pi<NP;pi++){
+    const csBytes=new TextEncoder().encode(contentStreams[pi]);
+    startObj(OBJ_CONTENT_BASE+pi); writeStr(`<< /Length ${csBytes.length} >>\nstream\n`); writeRaw(csBytes); writeStr('\nendstream\n'); endObj();
+  }
+  for(let pi=0;pi<NP;pi++){
+    const usedImgs=[...new Set(pageGroups[pi].map(l=>labels.indexOf(l)))];
+    startObj(OBJ_PAGE_BASE+pi);
+    writeStr(`<< /Type /Page /Parent ${OBJ_PAGES} 0 R /MediaBox [0 0 ${PW} ${PH}] /Contents ${OBJ_CONTENT_BASE+pi} 0 R /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> /XObject << ${usedImgs.map(i=>`/Im${i+1} ${OBJ_IMG_BASE+i} 0 R`).join(' ')} >> >> >>\n`);
+    endObj();
+  }
+  objOffsets[OBJ_PAGES]=pos; startObj(OBJ_PAGES);
+  writeStr(`<< /Type /Pages /Kids [${Array.from({length:NP},(_,i)=>`${OBJ_PAGE_BASE+i} 0 R`).join(' ')}] /Count ${NP} >>\n`); endObj();
+  objOffsets[OBJ_CATALOG]=pos; startObj(OBJ_CATALOG);
+  writeStr(`<< /Type /Catalog /Pages ${OBJ_PAGES} 0 R >>\n`); endObj();
+  const xrefOffset=pos;
+  writeStr(`xref\n0 ${TOTAL_OBJS+1}\n`); writeStr('0000000000 65535 f \n');
+  for(let i=1;i<=TOTAL_OBJS;i++) writeStr(String(objOffsets[i]).padStart(10,'0')+' 00000 n \n');
+  writeStr(`trailer\n<< /Size ${TOTAL_OBJS+1} /Root ${OBJ_CATALOG} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
+  const totalLen=chunks.reduce((a,b)=>a+b.length,0), out=new Uint8Array(totalLen); let offset=0;
+  chunks.forEach(c=>{ out.set(c,offset); offset+=c.length; });
+  const blob=new Blob([out],{type:'application/pdf'}), url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=`QR_Labels_${new Date().toISOString().slice(0,10)}.pdf`;
+  a.style.display='none'; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); document.body.removeChild(a); },1000);
+}
+
+
+// ─── CAMERA QR SCANNER ────────────────────────────────────────────────────────
+
+let scanStream=null, scanInterval=null, scanFacingMode='environment';
+
+async function openScanner() {
+  document.getElementById('scanner-panel').style.display='flex';
+  document.getElementById('scan-btn').style.display='none';
+  setScanStatus('Starting camera…','#a1a1aa');
+  await startCamera();
+}
+async function startCamera() {
+  if(scanStream){ scanStream.getTracks().forEach(t=>t.stop()); scanStream=null; }
+  clearInterval(scanInterval);
+  const video=document.getElementById('qr-video');
+  try {
+    scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:scanFacingMode},width:{ideal:1280},height:{ideal:1280}}});
+    video.srcObject=scanStream; await video.play();
+    setScanStatus('Scanning… point at QR code','#f59e0b'); startScanLoop();
+  } catch(err) {
+    const msg=err.name==='NotAllowedError'?'Camera permission denied. Please allow camera access and try again.':err.name==='NotFoundError'?'No camera found on this device.':'Camera error: '+err.message;
+    setScanStatus('❌ '+msg,'#fca5a5'); document.getElementById('flip-cam-btn').style.display='none';
+  }
+}
+function flipCamera() { scanFacingMode=scanFacingMode==='environment'?'user':'environment'; startCamera(); }
+function closeScanner() {
+  clearInterval(scanInterval); scanInterval=null;
+  if(scanStream){ scanStream.getTracks().forEach(t=>t.stop()); scanStream=null; }
+  document.getElementById('qr-video').srcObject=null;
+  document.getElementById('scanner-panel').style.display='none';
+  document.getElementById('scan-btn').style.display='';
+  document.getElementById('flip-cam-btn').style.display='';
+}
+function setScanStatus(msg,color){ const el=document.getElementById('scan-status'); el.textContent=msg; el.style.color=color||'#71717a'; }
+
+function startScanLoop() {
+  clearInterval(scanInterval);
+  if(window.BarcodeDetector){
+    // Native API: Chrome Android, Chrome desktop, Safari 17+
+    const detector=new BarcodeDetector({formats:['qr_code']}), video=document.getElementById('qr-video');
+    scanInterval=setInterval(async()=>{
+      if(video.readyState<2) return;
+      try{ const bc=await detector.detect(video); if(bc.length>0) handleScanResult(bc[0].rawValue); }catch(e){}
+    },300);
+  } else {
+    loadJsQR(); // fallback via CDN
+  }
+}
+function loadJsQR() {
+  if(window.jsQR){ startJsQRLoop(); return; }
+  setScanStatus('Loading QR decoder…','#a1a1aa');
+  const s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js';
+  s.onload=()=>{ setScanStatus('Scanning…','#f59e0b'); startJsQRLoop(); };
+  s.onerror=()=>{ setScanStatus('Auto-scan unavailable on this network. Enter ID manually.','#fcd34d'); closeScanner(); document.getElementById('id-input').focus(); };
+  document.head.appendChild(s);
+}
+function startJsQRLoop() {
+  const video=document.getElementById('qr-video'), canvas=document.getElementById('qr-canvas-scan');
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  scanInterval=setInterval(()=>{
+    if(video.readyState<2) return;
+    canvas.width=video.videoWidth||320; canvas.height=video.videoHeight||320;
+    ctx.drawImage(video,0,0,canvas.width,canvas.height);
+    try{ const imgData=ctx.getImageData(0,0,canvas.width,canvas.height); const code=jsQR(imgData.data,imgData.width,imgData.height,{inversionAttempts:'dontInvert'}); if(code) handleScanResult(code.data); }catch(e){}
+  },250);
+}
+function handleScanResult(raw) {
+  clearInterval(scanInterval);
+  setScanStatus('✅ QR detected!','#86efac');
+  let id=raw;
+  try{ const p=JSON.parse(raw); if(p.id) id=p.id; }catch(e){}
+  id=String(id).trim().toUpperCase();
+  // Audio confirmation beep
+  try{ const ac=new AudioContext(),osc=ac.createOscillator(),gain=ac.createGain(); osc.connect(gain); gain.connect(ac.destination); osc.frequency.value=880; gain.gain.setValueAtTime(0.3,ac.currentTime); gain.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.15); osc.start(); osc.stop(ac.currentTime+0.15); }catch(e){}
+  setTimeout(()=>{ closeScanner(); document.getElementById('id-input').value=id; doLookup(); },400);
+}
+
+
+// ─── SAVE / LOAD ──────────────────────────────────────────────────────────────
+
+let importPayload = null; // holds parsed backup JSON awaiting user confirmation
+
+function renderSaveTab() {
+  // Update export button labels with live counts
+  const subCount = S.submissions.length;
+  const mlCount  = S.masterList.length;
+  const stCount  = S.steps.length;
+  document.getElementById('export-status').innerHTML =
+    `<p style="font-size:11px;color:var(--dim);text-align:center">
+      ${mlCount} units · ${stCount} steps · ${subCount} submission${subCount !== 1 ? 's' : ''}
+     </p>`;
+}
+
+/** Export full backup as JSON, or submissions as CSV. */
+function exportData(mode) {
+  if (mode === 'full') {
+    const backup = {
+      _app:        'Construction Production OS',
+      _version:    2,
+      _exportedAt: new Date().toISOString(),
+      masterList:  S.masterList,
+      steps:       S.steps,
+      primaryCol:  S.primaryCol,
+      refCols:     S.refCols,
+      columns:     S.columns,
+      submissions: S.submissions,
+    };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+    triggerDownload(blob, `construction-os-backup-${dateSlug()}.json`);
+
+  } else if (mode === 'submissions') {
+    if (!S.submissions.length) { alert('No submissions to export.'); return; }
+
+    // Build CSV: header from all known step labels + meta fields
+    const allStepLabels = [...new Set(S.submissions.flatMap(s => (s.steps || []).map(st => st.label)))];
+    const refKeys       = [...new Set(S.submissions.flatMap(s => Object.keys(s.refs || {})))];
+    const headers = ['ID', 'Date', 'Submitted At', 'Override', 'Total Duration (s)', 'Late Start (s)', 'Late Reason',
+      ...refKeys,
+      ...allStepLabels.flatMap(l => [`${l} Start`, `${l} End`, `${l} Duration (s)`, `${l} Delay Reason`])
+    ];
+
+    const rows = S.submissions.map(s => {
+      const stepMap = Object.fromEntries((s.steps || []).map(st => [st.label, st]));
+      return [
+        s.id, s.date, s.submittedAt || '', s.isOverride ? 'Yes' : 'No',
+        s.totalDuration ?? '', s.lateStartSecs ?? '', s.lateReason || '',
+        ...refKeys.map(k => s.refs?.[k] ?? ''),
+        ...allStepLabels.flatMap(l => {
+          const st = stepMap[l] || {};
+          return [st.start || '', st.end || '', st.duration ?? '', st.delayReason || ''];
+        }),
+      ];
+    });
+
+    const csv = [headers, ...rows]
+      .map(row => row.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(','))
+      .join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    triggerDownload(blob, `submissions-${dateSlug()}.csv`);
+  }
+}
+
+function triggerDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a   = document.createElement('a');
+  a.href = url; a.download = filename; a.style.display = 'none';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); document.body.removeChild(a); }, 1000);
+}
+
+function dateSlug() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/** Drag-and-drop handler for import zone. */
+function handleImportDrop(e) {
+  e.preventDefault();
+  document.getElementById('import-drop-zone').style.borderColor = 'var(--border2)';
+  const file = e.dataTransfer.files[0];
+  if (file) readImportFile(file);
+}
+
+function handleImportFile(e) {
+  const file = e.target.files[0]; if (!file) return;
+  readImportFile(file);
+  e.target.value = ''; // reset so same file can be re-selected
+}
+
+function readImportFile(file) {
+  if (!file.name.endsWith('.json')) {
+    showImportStatus('❌ Please select a .json backup file.', 'var(--red)'); return;
+  }
+  const r = new FileReader();
+  r.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!data._app || data._app !== 'Construction Production OS') {
+        showImportStatus('❌ File not recognised — must be a Construction OS backup.', 'var(--red)'); return;
+      }
+      importPayload = data;
+      showImportPreview(data);
+    } catch (e) {
+      showImportStatus('❌ Could not parse file: ' + e.message, 'var(--red)');
+    }
+  };
+  r.onerror = () => showImportStatus('❌ Could not read file.', 'var(--red)');
+  r.readAsText(file);
+}
+
+function showImportPreview(data) {
+  const ml  = data.masterList?.length  ?? 0;
+  const st  = data.steps?.length       ?? 0;
+  const sub = data.submissions?.length ?? 0;
+  const ts  = data._exportedAt ? new Date(data._exportedAt).toLocaleString([], { hour12: false }) : 'unknown';
+
+  document.getElementById('import-summary').innerHTML = `
+    <p style="color:var(--green);font-weight:700;font-size:13px;margin-bottom:6px">📦 Backup file ready to restore</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:12px">
+      <span class="badge badge-blue">🗂 ${ml} units</span>
+      <span class="badge badge-amber">⚙ ${st} steps</span>
+      <span class="badge badge-green">✅ ${sub} submissions</span>
+    </div>
+    <p style="font-size:10px;color:var(--dim);margin-top:8px">Exported: ${ts}</p>`;
+
+  // Grey out checkboxes for missing data
+  const toggle = (id, has) => {
+    document.getElementById(id).disabled = !has;
+    document.getElementById(id + '-lbl').style.opacity = has ? '1' : '0.4';
+  };
+  toggle('imp-chk-ml',  ml  > 0);
+  toggle('imp-chk-st',  st  > 0);
+  toggle('imp-chk-sub', sub > 0);
+
+  document.getElementById('import-preview').style.display = 'flex';
+  document.getElementById('import-status').innerHTML = '';
+}
+
+function cancelImport() {
+  importPayload = null;
+  document.getElementById('import-preview').style.display = 'none';
+  document.getElementById('import-status').innerHTML = '';
+}
+
+function applyImport() {
+  if (!importPayload) return;
+  const data     = importPayload;
+  const doML     = document.getElementById('imp-chk-ml').checked  && !document.getElementById('imp-chk-ml').disabled;
+  const doSteps  = document.getElementById('imp-chk-st').checked  && !document.getElementById('imp-chk-st').disabled;
+  const doSubs   = document.getElementById('imp-chk-sub').checked && !document.getElementById('imp-chk-sub').disabled;
+  const subMode  = document.querySelector('input[name="imp-sub-mode"]:checked')?.value || 'merge';
+
+  let changes = [];
+
+  if (doML && data.masterList?.length) {
+    S.masterList  = data.masterList;
+    S.primaryCol  = data.primaryCol  || S.primaryCol;
+    S.refCols     = data.refCols     || S.refCols;
+    S.columns     = data.columns     || S.columns;
+    lsSet('masterList', S.masterList);
+    lsSet('primaryCol', S.primaryCol);
+    lsSet('refCols',    S.refCols);
+    lsSet('ml_cols',    S.columns);
+    document.getElementById('ml-status').style.display  = '';
+    document.getElementById('ml-count').textContent     = S.masterList.length;
+    changes.push(`${S.masterList.length} units`);
+  }
+
+  if (doSteps && data.steps?.length) {
+    S.steps = data.steps;
+    lsSet('steps', S.steps);
+    renderWfList();
+    changes.push(`${S.steps.length} steps`);
+  }
+
+  if (doSubs && data.submissions?.length) {
+    if (subMode === 'merge') {
+      // Merge: deduplicate by submittedAt
+      const existing = new Set(S.submissions.map(s => s.submittedAt));
+      const newOnes  = data.submissions.filter(s => !existing.has(s.submittedAt));
+      S.submissions  = [...newOnes, ...S.submissions];
+      changes.push(`+${newOnes.length} submissions merged`);
+    } else {
+      S.submissions = data.submissions;
+      changes.push(`${S.submissions.length} submissions replaced`);
+    }
+    lsSet('submissions', S.submissions);
+  }
+
+  updateStats();
+  importPayload = null;
+  document.getElementById('import-preview').style.display = 'none';
+
+  if (changes.length) {
+    showImportStatus(`✅ Restored: ${changes.join(', ')}`, 'var(--green)');
+  } else {
+    showImportStatus('⚠️ Nothing was restored — no options selected or backup was empty.', 'var(--yellow)');
+  }
+}
+
+function showImportStatus(msg, color) {
+  document.getElementById('import-status').innerHTML =
+    `<p style="font-size:12px;color:${color};padding:8px 0;text-align:center">${msg}</p>`;
+}
+
+// ─── RESET APP DATA ───────────────────────────────────────────────────────────
+
+function resetAppData() {
+  if(!confirm('This will clear ALL app data including the Master List, steps, and submissions. Continue?')) return;
+  ['masterList','steps','ml_cols','ml_rows','primaryCol','refCols','submissions'].forEach(k=>localStorage.removeItem(k));
+  location.reload();
+}
+
+
+// ─── MODAL BACKDROP CLOSE ─────────────────────────────────────────────────────
+
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('show'); });
+});
+</script>
+</body>
+</html>
